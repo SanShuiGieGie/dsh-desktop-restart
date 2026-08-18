@@ -34,7 +34,7 @@
     "README.zh.md"
   ],
   "engines": {
-    "node": "^22.19.0 || ^23.0.0 || >=24.0.0"
+    "node": ">=22.0.0"
   },
   "scripts": {
     "prepublishOnly": "yarn run build",
