@@ -1,0 +1,63 @@
+{
+  "name": "dsh-desktop-restart",
+  "version": "0.1.0",
+  "description": "Tray restart command for DSH Desktop",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/SanShuiGieGie/dsh-desktop-restart.git"
+  },
+  "homepage": "https://github.com/SanShuiGieGie/dsh-desktop-restart",
+  "bugs": {
+    "url": "https://github.com/SanShuiGieGie/dsh-desktop-restart/issues"
+  },
+  "type": "module",
+  "main": "lib/index.js",
+  "types": "lib/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "files": [
+    "cordis.patch.yml",
+    "lib/**",
+    "LICENSE",
+    "README.md",
+    "README.zh.md"
+  ],
+  "engines": {
+    "node": "^22.19.0 || ^23.0.0 || >=24.0.0"
+  },
+  "scripts": {
+    "prepublishOnly": "yarn run build",
+    "build": "node scripts/clean.mjs && tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.tests.json --noEmit",
+    "test": "vitest run",
+    "check": "yarn run build && node scripts/verify-package-exports.mjs && yarn run typecheck && yarn run test"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/cordis": "4.0.1"
+  },
+  "devDependencies": {
+    "@deepseek-ai/cordis": "4.0.1",
+    "@types/node": "^22.20.0",
+    "typescript": "6.0.3",
+    "vitest": "4.1.8"
+  },
+  "keywords": [
+    "deepseek",
+    "dsh",
+    "desktop",
+    "restart",
+    "plugin"
+  ],
+  "packageManager": "yarn@1.22.22+sha512.a6b2f7906b721bba3d67d4aff083df04dad64c399707841b7acf00f6b133b7ac24255f2652fa22ae3534329dc6180534e98d17432037ff6fd140556e2bb3137e"
+}
