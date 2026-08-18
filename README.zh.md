@@ -1,41 +1,48 @@
 # dsh-desktop-restart
 
-[English](./README.md)
+DSH Desktop 插件：在系统托盘菜单中添加 **重启 DSH Desktop…** 命令。
 
-[DSH Desktop](https://github.com/deepseek-ai) 插件：在系统托盘菜单中添加 **重启 DSH Desktop…**，无需再手动找可执行文件重启应用。
+[English](./README.md)
 
 ## 功能
 
-- 在原生托盘菜单的 **工具（Tools）** 分组中添加重启命令
-- 菜单文案随桌面语言切换（**English** / **中文**）
-- 重启进行中会禁用菜单项，避免重复触发
-- 通过 [Cordis](https://www.npmjs.com/package/@deepseek-ai/cordis) 与 bundle patch 接入 DSH Desktop
-
-## 环境要求
-
-- 支持插件的 [DSH Desktop](https://github.com/deepseek-ai)
-- 本地开发需要 **Node.js** `>=22.0.0` 和 **Yarn** 1.x
+- **托盘重启命令**：在原生托盘菜单 **工具（Tools）** 分组中注册重启入口（`group: tools`，`order: 30`）
+- **多语言**：菜单文案跟随桌面语言（`en` → `Restart DSH Desktop…`，`zh` → `重启 DSH Desktop…`）
+- **防重复触发**：重启请求进行中时禁用菜单项，避免连续点击
+- **Cordis 集成**：通过 `desktopRuntime` 服务调用 `requestRestart()`，由 Electron 完成 orderly 退出与重新启动；包内 `cordis.patch.yml` 由 `dsh plugin add` 自动挂载
 
 ## 安装
 
-在 **DSH Desktop 托盘 → Open DSH Terminal** 中执行以下命令之一：
+**前置**：已安装 DSH Desktop（托盘可正常打开 **Open DSH Terminal**）。
+
+在 **DSH Desktop 托盘 → Open DSH Terminal** 中执行：
 
 ```sh
-# npm（发布后推荐）
 dsh plugin add dsh-desktop-restart
-
-# GitHub（首次安装可能需要放行构建脚本）
-dsh plugin add github:SanShuiGieGie/dsh-desktop-restart
-
-# 本地开发
-dsh plugin add link:/path/to/dsh-desktop-restart
 ```
 
-安装完成后，请**完全退出并重新打开 DSH Desktop**，插件才会生效。
+包已发布至 [npm](https://www.npmjs.com/package/dsh-desktop-restart)。
 
-### 本地开发安装
+安装完成后，**完全退出并重新打开 DSH Desktop**（非最小化），插件才会加载。
 
-使用 `link:` 时需先构建插件：
+<details>
+<summary><b>从 GitHub 安装</b></summary>
+
+```sh
+dsh plugin add github:SanShuiGieGie/dsh-desktop-restart
+```
+
+- 首次安装若提示放行构建脚本，按终端输出在 profile 目录的 `pnpm-workspace.yaml` 中配置 `allowBuilds`
+- 若报 `Permission denied (publickey)`，说明 Git 走了 SSH；可改为 HTTPS：
+
+  ```sh
+  git config --global url."https://github.com/".insteadOf "git@github.com:"
+  ```
+
+</details>
+
+<details>
+<summary><b>本地开发（link 安装）</b></summary>
 
 ```sh
 cd /path/to/dsh-desktop-restart
@@ -46,15 +53,13 @@ dsh plugin add link:/path/to/dsh-desktop-restart
 
 然后完全退出并重新打开 DSH Desktop。
 
-> **说明：** 若在 Node 23 上 `yarn install` 因依赖的 `engines` 检查失败，本仓库已提供 `.yarnrc`（`ignore-engines true`）。也可改用 Node 22 LTS 或 Node 24+。
+</details>
 
 ## 使用
 
-1. 打开 DSH Desktop 托盘菜单。
-2. 点击 **Restart DSH Desktop…**（桌面语言为中文时显示 **重启 DSH Desktop…**）。
-3. DSH Desktop 会先正常退出，再自动重新启动。
-
-重启请求处理期间，该菜单项会暂时禁用。
+1. 打开 DSH Desktop 托盘菜单
+2. 点击 **重启 DSH Desktop…**（或英文界面下的 **Restart DSH Desktop…**）
+3. 应用将 orderly 退出并由 Electron 重新启动
 
 ## 卸载
 
@@ -66,49 +71,27 @@ dsh plugin remove dsh-desktop-restart
 
 ## 开发
 
+**环境**：Node.js `>=22.0.0`，Yarn 1.x。
+
 ```sh
-# 安装依赖
 yarn install
-
-# 编译 TypeScript 到 lib/
-yarn run build
-
-# 运行单元测试
-yarn run test
-
-# 仅类型检查（不输出文件）
-yarn run typecheck
-
-# 完整检查（构建 + 导出验证 + 类型检查 + 测试）
-yarn run check
+yarn run build      # 编译 TypeScript → lib/
+yarn run test       # Vitest 单元测试
+yarn run typecheck  # 类型检查
+yarn run check      # build + 导出验证 + typecheck + test
 ```
-
-### 项目结构
 
 | 路径 | 说明 |
-|------|------|
-| `src/index.ts` | Cordis 插件入口 — 监听 `desktopRuntime` 并挂载托盘项 |
-| `src/host/tray.ts` | 在原生托盘中注册重启命令 |
+|---|---|
+| `src/index.ts` | Cordis 插件入口；监听 `desktopRuntime` 并挂载托盘项 |
+| `src/host/tray.ts` | 注册托盘重启命令 |
 | `src/host/locale.ts` | 中英文托盘文案 |
-| `cordis.patch.yml` | 将插件插入 DSH Desktop 的 Cordis bundle |
-| `tests/` | Vitest 单元测试 |
+| `cordis.patch.yml` | bundle patch，插入 `desktop-restart` 插件条目 |
 
-### 工作原理
+## 架构
 
-DSH Desktop 会在 Cordis 上下文中提供 `desktopRuntime` 服务。本插件：
-
-1. 等待 `desktopRuntime` 就绪（或在其后续出现时响应）。
-2. 通过 `registerTrayItem()` 注册托盘项，分组为 `tools`，排序为 `30`。
-3. 点击时调用 `desktopRuntime.requestRestart()`，先 orderly 地关闭 Cordis，再由 Electron 重新启动。
-
-插件通过 `cordis.patch.yml` 注入桌面 bundle：
-
-```yaml
-- insert:
-    - id: desktop-restart
-      name: dsh-desktop-restart
-```
+DSH Desktop 在 Cordis 上下文中暴露 `desktopRuntime` 服务。本插件在 `desktopRuntime` 可用时调用 `registerTrayItem()` 注册托盘命令；用户点击后调用 `requestRestart()` 触发 Cordis teardown 与 Electron relaunch。
 
 ## 许可
 
-[MIT](./LICENSE)
+MIT
